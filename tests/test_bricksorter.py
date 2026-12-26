@@ -75,6 +75,7 @@ def _make_brick_frame(
 
 def test_load_app_config_defaults() -> None:
     cfg = load_app_config(CONFIG_DIR)
+    assert cfg.hardware.backend == "ev3"
     assert cfg.hardware.conveyor.port == "A"
     assert cfg.hardware.chute.port == "B"
     assert set(cfg.hardware.chute.bins.keys()) == {"bin_0", "bin_1"}

@@ -2,10 +2,10 @@
 # Start with 2 output bins and 1 scan camera, then expand by adding bins or cameras below.
 
 # Hardware backend:
+#   "ev3"  - LEGO Mindstorms EV3 brick over USB/Bluetooth (ev3-dc) [default]
 #   "nxt"  - LEGO Mindstorms NXT brick over USB (nxt-python + WinUSB/libusb)
-#   "ev3"  - LEGO Mindstorms EV3 brick over USB/Bluetooth (ev3-dc)
 #   "mock" - Simulated hardware for offline testing without a brick connected
-backend: "nxt"
+backend: "ev3"
 
 # Optional device identifiers (leave null to auto-discover over USB)
 connection:
@@ -25,7 +25,7 @@ chute:
   port: "B"
   power: 40             # Motor power (1-100); lower = less overshoot/backlash
   invert: false         # Flip true if chute rotates opposite expected direction
-  home_sensor_port: 1   # Touch sensor port (1-4) for homing, or null for manual zero
+  home_sensor_port: 1   # EV3 Touch Sensor (45507) on Port 1 for homing, or null for manual zero
   home_power: -25       # Direction & speed to creep toward home switch
   home_timeout_s: 6.0   # Safety cutoff if home switch isn't triggered
   home_backoff_deg: 15  # Degrees to back off switch after touching home
@@ -44,8 +44,8 @@ chute:
 sensors:
   # Optional sensor to detect brick arrival in scan zone (null = webcam-only detection)
   brick_trigger_port: null
-  # For NXT: "light" or "ultrasonic". For EV3: "color_reflected" or "ir_proximity".
-  brick_trigger_type: "light"
+  # For EV3: "color_reflected" or "ir_proximity". For NXT: "light" or "ultrasonic".
+  brick_trigger_type: "color_reflected"
   brick_trigger_threshold: 35
 
 # Multi-camera configuration:

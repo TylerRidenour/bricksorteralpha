@@ -28,21 +28,16 @@ Conveyor (Port A) ──► Scan Platform (1+ Webcams or 45° Mirror Multi-View)
           SQLite + Multi-Angle Image Logger (builds custom training dataset)
 ```
 
-## Important Hardware Note: NXT vs. EV3 Sensors
+## Hardware Setup (LEGO Mindstorms EV3)
 
-- **Motors:** EV3 Large/Medium motors and NXT motors are cross-compatible on both NXT and EV3 bricks.
+- **Intelligent Brick:** **EV3** (default `backend: "ev3"` in [`config/hardware.yaml`](config/hardware.yaml), powered via the EV3 Rechargeable Battery Pack + 10V DC wall power supply for continuous sorting). Legacy **NXT** is also supported by switching to `backend: "nxt"`.
+- **Motors:** Both EV3 and NXT motors work on the EV3 brick:
   - **Port A:** Conveyor motor
   - **Port B:** Rotating chute motor
+  - **Ports C & D:** Free for future upgrades (hopper agitator, brick singulator, etc.)
 - **Sensors:**
-  - An **EV3 Intelligent Brick** supports **both** EV3 sensors (Touch 45507, Color 45506, IR 45509) and legacy NXT sensors.
-  - An **NXT Intelligent Brick** only supports **genuine NXT sensors** natively—EV3 Color and EV3 IR sensors use UART (which NXT lacks), and the EV3 Touch Sensor wires its switch on a different pin than NXT.
-- Switching between bricks in this repo is a single line in [`config/hardware.yaml`](config/hardware.yaml):
-  - `backend: "nxt"` (uses `nxt-python` over USB)
-  - `backend: "ev3"` (uses `ev3-dc` over USB/Bluetooth)
-
-### Recommended Sensor Setup
-1. **Chute Home Switch (Port 1 — Highly Recommended):** **Touch Sensor** mounted as a physical limit switch on the rotating chute. Eliminates cumulative gear backlash via startup homing and automatic re-homing every *N* bricks (`rehome_every_n_bricks: 25`).
-2. **Brick-Present Trigger (Optional, Port 2):** Usually **not required** because the overhead webcam already detects brick arrival and settling via background subtraction. If you want an extra hardware trigger on an EV3 brick, the **EV3 Color Sensor** (reflected light) or **EV3 IR Sensor** (proximity) works well; on an NXT brick, use an **NXT Light** or **NXT Ultrasonic** sensor.
+  1. **Chute Home Switch (Port 1 — Recommended):** **EV3 Touch Sensor (45507)** mounted as a physical limit switch on the rotating chute. Eliminates cumulative gear backlash via startup homing and automatic re-homing every *N* bricks (`rehome_every_n_bricks: 25`).
+  2. **Brick-Present Trigger (Optional, Port 2):** Usually **not required** because the overhead webcam detects brick arrival and settling via background subtraction. If you want an extra hardware trigger, use the **EV3 Color Sensor (45506)** (`color_reflected`) or **EV3 IR Sensor (45509)** (`ir_proximity`).
 
 ## Windows Setup (HP Z8 Workstation)
 
@@ -50,16 +45,17 @@ Conveyor (Port A) ──► Scan Platform (1+ Webcams or 45° Mirror Multi-View)
    ```powershell
    git clone https://github.com/TylerRidenour/bricksorteralpha.git
    cd bricksorteralpha
-   .\scripts\setup_windows.ps1 -Backend nxt -Cuda
-   # Or if using an EV3 brick:
    .\scripts\setup_windows.ps1 -Backend ev3 -Cuda
    ```
    > **GPU note:** `-Cuda` installs CUDA 12.1 PyTorch (ideal for a **Quadro RTX 6000**). If your workstation has the older Fermi **Quadro 6000**, omit `-Cuda`—your dual Xeons + 128 GB RAM handle OpenCLIP/ONNX smoothly on CPU.
 
-2. **One-time NXT USB driver (only needed for `backend: "nxt"`):**
-   - Download `libusb-1.0.dll` (64-bit) from the official `libusb` release archive and place it in `C:\Windows\System32` (or in your `.venv\Scripts\` folder).
-   - Power on and connect the NXT via USB, open **[Zadig](https://zadig.akeo.ie/)**, select the NXT device, and install the **WinUSB** (or `libusbK`) driver.
-   - Verify with `nxt-test`.
+2. **One-time Windows USB setup (`ev3-dc` over USB):**
+   - Download the 64-bit **`libusb-1.0.dll`** from the official `libusb` release archive and place it in `C:\Windows\System32` (or in `.venv\Scripts\`).
+   - Connect your EV3 via its Mini-B `PC` USB port, power it on, and test with:
+     ```powershell
+     bricksorter test-hardware
+     ```
+   - *(Optional alternative later: boot **`ev3dev`** Linux from a microSD card for driverless USB-Ethernet networking and onboard PID control without touching stock firmware.)*
 
 ## Quick Start & Calibration Workflow
 

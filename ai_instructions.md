@@ -16,16 +16,16 @@
   2. **Single-camera 45° mirror multi-view** (`mirror_views` under a scan camera) — captures direct + reflected side angle(s) in one frame, automatically un-mirroring (`flip`) and rotating (`rotate_deg`) reflections before classification and estimating `thickness_mm`.
   3. **Live chute monitor camera** (`cameras.chute_camera`) — shows the chute actively sorting in the live dashboard, saves post-drop snapshots, and checks drop motion for jam warnings.
 
-### CRITICAL Hardware Check (NXT vs. EV3 Sensors!)
-- The user initially described the Mindstorms system as **NXT**, and shared a photo of their available sensors.
-- **Photo inspection finding:** All four items in the user's sensor photo were **LEGO Mindstorms EV3 (31313 Home Edition)** components:
-  1. **EV3 Touch Sensor** (45507 — white/gray rectangular body, red cross-axle plunger)
-  2. **EV3 Color Sensor** (45506)
-  3. **EV3 Infrared Sensor** (45509)
-  4. **EV3 Infrared Beacon / Remote** (45508)
-- **Action for local AI on first bring-up:** Confirm with the user whether the intelligent brick itself is an **EV3** or an **NXT**:
-  - If it is an **EV3 brick**: set `backend: "ev3"` in `config/hardware.yaml`, install `.[ev3]` (`ev3-dc`), and use the **EV3 Touch Sensor on Port 1** as the chute homing limit switch (and optionally the EV3 Color or IR sensor on Port 2 if a hardware brick-present trigger is desired, though webcam detection works without it).
-  - If it is an **NXT brick**: keep `backend: "nxt"` (`nxt-python` + PyUSB + Zadig WinUSB driver + `libusb-1.0.dll`). Warn the user that **EV3 sensors do NOT work natively on an NXT brick** (EV3 Color/IR use UART; EV3 Touch switches pin 6 instead of NXT pin 1). Use genuine **NXT Touch Sensor** (orange plunger) on Port 1 for chute homing, or set `home_sensor_port: null` to manually zero the chute at startup. (Note: EV3 motors *do* work on NXT motor ports.)
+### Confirmed Mindstorms Hardware Decision: EV3 Main Unit
+- The user has **both** an NXT and an EV3 main unit, plus an **EV3 rechargeable battery pack + 10V DC wall power supply**, and **EV3 (31313)** sensors (verified from attached photo):
+  1. **EV3 Touch Sensor** (45507 — red cross-axle plunger) → **Recommended on Port 1** as the rotating chute home limit switch.
+  2. **EV3 Color Sensor** (45506) → Optional brick-present trigger on Port 2 (`color_reflected`), though webcam background subtraction handles detection without it.
+  3. **EV3 Infrared Sensor** (45509) & **EV3 Infrared Beacon** (45508) → Available as spares / optional proximity trigger (`ir_proximity`).
+- **Decision:** Standardize on the **EV3 main unit** (`backend: "ev3"` is now the default in `config/hardware.yaml` and `scripts/setup_windows.ps1`).
+  - All EV3 and legacy NXT motors/sensors work natively on the EV3.
+  - EV3 wall power via the rechargeable pack allows continuous sorting without AA battery voltage sag.
+  - Ports C & D remain free for future feeder/agitator motors; the spare NXT unit is available if a second brick is ever needed.
+  - Control path: `ev3-dc` over USB (`backend: "ev3"`, stock EV3 firmware, no reflashing) — or optional future upgrade to `ev3dev` Linux on a microSD card for driverless USB-Ethernet networking + onboard PID positioning.
 
 ### Host Computer
 - **OS:** Windows (HP Z8 workstation)
@@ -37,7 +37,7 @@
 
 ## 2. User Requirements & Design Goals
 
-1. **Real-time control from Windows** over USB (lowest latency, ~2–5 ms on NXT/EV3).
+1. **Real-time control from Windows** over USB (lowest latency, ~2–5 ms on EV3 via `ev3-dc`).
 2. **Brickognize API** (`POST https://api.brickognize.com/predict/parts/`) for exact BrickLink part-number identification.
 3. **Separate local image analysis pipeline** to perform rough sorts **without burning API calls**, supporting:
    - Local **color / color-family** sorting (calibrated CIELAB with specular stud-glare masking)
@@ -57,11 +57,11 @@
 bricksorteralpha/
 ├── ai_instructions.md                 # This handoff document
 ├── README.md                          # User-facing documentation & setup guide
-├── pyproject.toml                     # Package metadata & optional extras [nxt], [ev3], [ml], [dev]
+├── pyproject.toml                     # Package metadata & optional extras [ev3], [nxt], [ml], [dev]
 ├── scripts/
-│   └── setup_windows.ps1              # Windows venv + CUDA/CPU + NXT/EV3 setup script
+│   └── setup_windows.ps1              # Windows venv + CUDA/CPU + EV3 (default) / NXT setup script
 ├── config/
-│   ├── hardware.yaml                  # Backend (nxt/ev3/mock), Port A/B, 2-bin starter, cameras & mirror_views
+│   ├── hardware.yaml                  # Backend (ev3 default / nxt / mock), Port A/B, 2-bin starter, cameras & mirror_views
 │   ├── colors.yaml                    # Calibrated CIELAB LEGO swatches & glare thresholds
 │   └── sort_rules.yaml                # Rules for all 6 sorting modes + hybrid escalation + dataset logging
 ├── src/bricksorter/
@@ -73,8 +73,8 @@ bricksorteralpha/
 │   ├── calibration.py                 # Interactive chute angle jogger, color swatch calibrator, camera/mirror ROI preview
 │   ├── hardware/
 │   │   ├── base.py                    # MotionController ABC
+│   │   ├── ev3.py                     # Mindstorms EV3 USB/BT controller (ev3-dc) [default]
 │   │   ├── nxt.py                     # Mindstorms NXT USB controller (nxt-python 3.x)
-│   │   ├── ev3.py                     # Mindstorms EV3 USB/BT controller (ev3-dc)
 │   │   └── mock.py                    # Offline simulated controller
 │   ├── vision/
 │   │   └── camera.py                  # MultiCameraRig, BrickSegmenter, unmirror_image, extract_mirror_view, ChuteMonitorCamera, MockCameraRig
@@ -98,17 +98,18 @@ When the user opens this repository locally on their Windows Z8 workstation, run
 
 1. **Inspect hardware environment:**
    - Run `nvidia-smi` to confirm exact Quadro model & CUDA driver version (Quadro RTX 6000 -> install CUDA PyTorch; legacy Fermi Quadro 6000 -> use CPU PyTorch on dual Xeons).
-   - Confirm whether the Mindstorms brick is **NXT** or **EV3** (see the EV3 sensor photo note above) and check USB devices (`Get-PnpDevice` or Device Manager).
-2. **Set up Python environment:**
-   - Run `.\scripts\setup_windows.ps1 -Backend <nxt|ev3> [-Cuda]` and verify `pytest` passes.
-   - If using **NXT**, guide the user through installing WinUSB via **Zadig** and placing `libusb-1.0.dll`, then confirm `nxt-test` detects the brick.
-   - If using **EV3**, switch `backend: "ev3"` in `config/hardware.yaml` and test `bricksorter test-hardware`.
+   - Confirm the EV3 brick is powered (via EV3 rechargeable pack + wall supply) and connected via Mini-B USB (`PC` port).
+2. **Set up Python environment & EV3 USB:**
+   - Run `.\scripts\setup_windows.ps1 -Backend ev3 [-Cuda]` and verify `pytest` passes.
+   - Ensure 64-bit `libusb-1.0.dll` is installed in `C:\Windows\System32` (or `.venv\Scripts\`) so `pyusb` / `ev3-dc` can open the EV3 over USB, then verify with `bricksorter test-hardware`.
+   - *(If USB HID permissions on Windows are finicky with `pyusb`, offer either `hidapi` or booting `ev3dev` on a microSD card for driverless USB-Ethernet.)*
 3. **Calibrate cameras & ROIs:**
    - Detect connected USB webcam indices and run `bricksorter preview-cameras`.
    - Tune `roi`, `diff_threshold`, `min_brick_area_px`, and `px_per_mm` in `config/hardware.yaml`.
    - If the user mounts a 45° mirror, enable `mirror_views[0]` and adjust its `roi`, `flip`, and `rotate_deg` while checking the un-mirrored preview tile.
    - If a chute monitor camera is connected, set `chute_camera.enabled: true` and verify its `device_index`.
 4. **Calibrate mechanical motion (start gently!):**
+   - Mount EV3 Touch Sensor (45507) on Port 1 as the chute home switch.
    - Run `bricksorter calibrate-chute` to verify homing direction (`home_power` sign), conveyor direction (`conveyor.invert`), and record safe `bin_0` / `bin_1` angles.
    - Tune `conveyor.feed_degrees` and `conveyor.drop_degrees` so a single brick advances cleanly into the scan zone and drops reliably into the chute.
 5. **Calibrate colors & run first real sorts:**
@@ -122,9 +123,9 @@ When the user opens this repository locally on their Windows Z8 workstation, run
 
 ## 5. Conversation History Summary (Initial Remote Session)
 
-- **Turn 1 (User):** Introduced completed hardware: conveyor/scan platform, rotating chute powered by LEGO Mindstorms NXT, and USB webcam scanner.
+- **Turn 1 (User):** Introduced completed hardware: conveyor/scan platform, rotating chute powered by LEGO Mindstorms, and USB webcam scanner.
 - **Turn 2 (User):** Asked if real-time control of NXT from Windows is possible.
-  - **Answer:** Yes, ~2–5 ms over USB via NXT Direct Commands (`nxt-python` + PyUSB + Zadig WinUSB + `libusb-1.0.dll`), with periodic touch-sensor homing or onboard mailbox loop to prevent backlash drift.
+  - **Answer:** Yes, ~2–5 ms over USB via Direct Commands (`nxt-python` + PyUSB + Zadig WinUSB + `libusb-1.0.dll`).
 - **Turn 3 (User):** Asked if continuing the chat on the Windows PC would let the agent do everything directly.
   - **Answer:** Clarified that this initial chat runs in a remote cloud Linux VM, so a local Antigravity session on the Windows PC is needed to access local USB hardware/webcams directly—while scaffolding the full repo on GitHub right now gets everything ready to clone and calibrate locally.
 - **Turn 4 (User):** Specified intent to use **Brickognize API** for exact part numbers AND a **separate local image analysis model** for rough color/type sorts to limit API calls.
@@ -132,3 +133,4 @@ When the user opens this repository locally on their Windows Z8 workstation, run
 - **Turn 6 (User):** Requested saving the conversation context into the repo as `ai_instructions.md`.
 - **Turn 7 (User):** Requested designing with options for **additional cameras** (extra brick angles + live chute monitor camera).
 - **Turn 8 (User):** Requested including an optional **single-camera mirror multi-view** processing pipeline (capturing multiple angles of each brick using a mirror with one webcam).
+- **Turn 9–11 (User):** Confirmed owning **both** an NXT and an EV3 main unit, with a wall power supply/rechargeable pack for the EV3 (not NXT), and decided to standardize on **EV3** (`backend: "ev3"`).

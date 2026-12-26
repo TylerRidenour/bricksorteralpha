@@ -138,7 +138,7 @@ class CamerasConfig:
 
 @dataclass
 class HardwareConfig:
-    backend: str = "nxt"
+    backend: str = "ev3"
     connection: ConnectionConfig = field(default_factory=ConnectionConfig)
     conveyor: ConveyorConfig = field(default_factory=ConveyorConfig)
     chute: ChuteConfig = field(default_factory=ChuteConfig)
@@ -361,7 +361,7 @@ def load_hardware_config(path: Path) -> HardwareConfig:
         cameras_cfg = CamerasConfig(scan_cameras=[single_cam], chute_camera=ChuteCameraConfig())
 
     return HardwareConfig(
-        backend=str(raw.get("backend", "nxt")).lower(),
+        backend=str(raw.get("backend", "ev3")).lower(),
         connection=ConnectionConfig(
             nxt_host=conn_raw.get("nxt_host"),
             ev3_protocol=str(conn_raw.get("ev3_protocol", "USB")).upper(),

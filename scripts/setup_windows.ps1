@@ -3,18 +3,19 @@
     Windows setup helper for bricksorteralpha (HP Z8 Workstation / Windows 10 & 11).
 
 .PARAMETER Backend
-    Mindstorms hardware backend to install: "nxt" (default), "ev3", or "both".
+    Mindstorms hardware backend to install: "ev3" (default), "nxt", or "both".
 
 .PARAMETER Cuda
     Install PyTorch with CUDA support for your NVIDIA Quadro GPU + OpenCLIP + ONNX Runtime GPU.
 
 .EXAMPLE
-    .\scripts\setup_windows.ps1 -Backend nxt -Cuda
+    .\scripts\setup_windows.ps1 -Cuda
     .\scripts\setup_windows.ps1 -Backend ev3 -Cuda
+    .\scripts\setup_windows.ps1 -Backend nxt -Cuda
 #>
 param(
-    [ValidateSet("nxt", "ev3", "both")]
-    [string]$Backend = "nxt",
+    [ValidateSet("ev3", "nxt", "both")]
+    [string]$Backend = "ev3",
     [switch]$Cuda
 )
 
@@ -58,8 +59,9 @@ Write-Host "`nRunning offline smoke test (pytest)..." -ForegroundColor Cyan
 Write-Host "`nSetup complete!" -ForegroundColor Green
 Write-Host "Next steps:"
 Write-Host "  1. Activate venv:   .\.venv\Scripts\Activate.ps1"
+Write-Host "  2. USB libusb DLL:  Ensure 64-bit libusb-1.0.dll is in C:\Windows\System32 (required by pyusb for ev3-dc / nxt-python over USB)"
 if ($Backend -eq "nxt" -or $Backend -eq "both") {
-    Write-Host "  2. For NXT USB:     Install WinUSB driver via Zadig (https://zadig.akeo.ie/) and place libusb-1.0.dll in C:\Windows\System32"
+    Write-Host "     (For NXT only):  Also bind NXT to WinUSB via Zadig (https://zadig.akeo.ie/)"
 }
 Write-Host "  3. Preview cams:    bricksorter preview-cameras"
 Write-Host "  4. Calibrate chute: bricksorter calibrate-chute"
