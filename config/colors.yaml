@@ -1,0 +1,77 @@
+# Calibrated LEGO color reference swatches in OpenCV CIELAB space.
+# OpenCV Lab ranges: L in [0, 255], a in [0, 255] (128=neutral), b in [0, 255] (128=neutral).
+# Run `bricksorter calibrate-colors` under your scanner's fixed lighting to tune these!
+
+# Maximum CIE76 Lab distance before labeling a color "unknown"
+max_delta_e: 48.0
+
+# Specular glare filtering thresholds (in HSV: S in [0,255], V in [0,255])
+glare_v_threshold: 242
+glare_s_threshold: 35
+
+# Foreground saturation/brightness guards for dark/white bricks
+colors:
+  red:
+    family: "red"
+    lab: [115, 188, 165]
+    rgb: [196, 40, 28]
+  dark_red:
+    family: "red"
+    lab: [72, 168, 148]
+    rgb: [114, 14, 15]
+  orange:
+    family: "orange"
+    lab: [168, 168, 198]
+    rgb: [254, 138, 24]
+  yellow:
+    family: "yellow"
+    lab: [218, 128, 210]
+    rgb: [242, 205, 55]
+  lime:
+    family: "green"
+    lab: [195, 92, 192]
+    rgb: [187, 233, 11]
+  green:
+    family: "green"
+    lab: [115, 78, 158]
+    rgb: [35, 120, 65]
+  sand_green:
+    family: "green"
+    lab: [172, 112, 138]
+    rgb: [160, 188, 172]
+  blue:
+    family: "blue"
+    lab: [98, 136, 68]
+    rgb: [0, 85, 191]
+  dark_blue:
+    family: "blue"
+    lab: [58, 134, 96]
+    rgb: [10, 52, 99]
+  medium_azure:
+    family: "blue"
+    lab: [168, 102, 92]
+    rgb: [54, 174, 191]
+  white:
+    family: "white"
+    lab: [238, 128, 128]
+    rgb: [244, 244, 244]
+  light_bluish_gray:
+    family: "gray"
+    lab: [176, 127, 126]
+    rgb: [160, 165, 169]
+  dark_bluish_gray:
+    family: "gray"
+    lab: [116, 127, 126]
+    rgb: [108, 110, 104]
+  black:
+    family: "black"
+    lab: [32, 128, 128]
+    rgb: [27, 42, 52]
+  tan:
+    family: "earth"
+    lab: [204, 129, 152]
+    rgb: [228, 205, 158]
+  reddish_brown:
+    family: "earth"
+    lab: [88, 148, 150]
+    rgb: [88, 42, 18]

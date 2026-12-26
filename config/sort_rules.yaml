@@ -1,0 +1,111 @@
+# Sorting and routing rules for bricksorteralpha.
+# Pre-configured for the starter 2-bin setup (bin_0 and bin_1).
+# As you add bins in config/hardware.yaml, assign them here!
+
+default_bin: "bin_1"
+unknown_bin: "bin_1"
+
+# 1) Local color sort (`bricksorter run --mode color`)
+color_mode:
+  use_family: true        # true = match color family (red, blue, ...); false = exact swatch
+  bin_map:
+    red: "bin_0"
+    orange: "bin_0"
+    yellow: "bin_0"
+    blue: "bin_1"
+    green: "bin_1"
+    white: "bin_1"
+    gray: "bin_1"
+    black: "bin_1"
+    earth: "bin_1"
+
+# 2) Local broad part-type sort (`bricksorter run --mode type`)
+type_mode:
+  # Local model backend:
+  #   "open_clip" - Zero-shot neural classifier (auto-uses CUDA on Quadro GPU)
+  #   "onnx"      - Custom fine-tuned ONNX classifier trained from logged scans
+  #   "geometry"  - Pure OpenCV contour/aspect-ratio heuristic (no ML weights needed)
+  backend: "open_clip"
+  clip_model: "ViT-B-32"
+  clip_pretrained: "laion2b_s34b_b79k"
+  onnx_model_path: "models/lego_type_classifier.onnx"
+  onnx_labels_path: "models/lego_type_labels.json"
+  min_confidence: 0.30
+  bin_map:
+    brick: "bin_0"
+    plate: "bin_0"
+    tile: "bin_0"
+    slope: "bin_0"
+    technic: "bin_1"
+    round: "bin_1"
+    minifig: "bin_1"
+    wheel_tire: "bin_1"
+    other: "bin_1"
+
+# 3) Local physical size sort (`bricksorter run --mode size`)
+size_mode:
+  # Thresholds on longest brick dimension (mm) calibrated via camera.px_per_mm
+  small_max_mm: 20.0      # e.g., 1x1, 1x2, small pins/tiles
+  medium_max_mm: 40.0     # e.g., 2x4 brick, 2x4 plate
+  bin_map:
+    small: "bin_0"
+    medium: "bin_1"
+    large: "bin_1"
+
+# 4) Local combined rule sort (`bricksorter run --mode local_combined`)
+# Rules are evaluated top-to-bottom; first matching rule wins.
+local_combined_mode:
+  rules:
+    - name: "Technic or Minifig parts -> bin_0"
+      types: ["technic", "minifig"]
+      bin: "bin_0"
+    - name: "Small red/yellow parts -> bin_0"
+      colors: ["red", "yellow"]
+      sizes: ["small"]
+      bin: "bin_0"
+    - name: "Everything else -> bin_1"
+      bin: "bin_1"
+
+# 5) Brickognize exact part-ID sort (`bricksorter run --mode brickognize`)
+brickognize_mode:
+  endpoint: "https://api.brickognize.com/predict/parts/"
+  timeout_seconds: 10.0
+  min_request_interval_s: 0.5   # Polite client-side throttle
+  max_retries: 3
+  min_confidence: 0.65
+  # When multi-angle scan cameras are enabled, optionally retry a secondary angle
+  # ONLY if the primary view scores below min_confidence (keeps normal usage to 1 call/brick).
+  retry_secondary_angle_on_low_confidence: false
+  # Exact BrickLink part IDs routed to specific bins
+  part_id_map:
+    "3001": "bin_0"   # Brick 2 x 4
+    "3003": "bin_0"   # Brick 2 x 2
+    "3004": "bin_0"   # Brick 1 x 2
+    "3005": "bin_0"   # Brick 1 x 1
+    "3020": "bin_0"   # Plate 2 x 4
+    "3022": "bin_0"   # Plate 2 x 2
+    "3023": "bin_0"   # Plate 1 x 2
+  # Substring matches against Brickognize category string (case-insensitive)
+  category_rules:
+    - match: "Technic"
+      bin: "bin_0"
+    - match: "Minifig"
+      bin: "bin_0"
+
+# 6) Hybrid / Gatekeeper sort (`bricksorter run --mode hybrid`)
+# Runs local classifiers first (0 API calls) and only calls Brickognize when
+# the piece matches an escalation condition, drastically limiting API usage.
+hybrid_mode:
+  # Only call Brickognize if the local broad type is in this list...
+  escalate_types: ["technic", "minifig", "other"]
+  # ...OR if local type confidence drops below this threshold
+  escalate_below_confidence: 0.45
+  # Non-escalated pieces are routed using this local mode ("color", "type", "size", "local_combined")
+  local_fallback_mode: "type"
+
+# Dataset capture & training log (builds your own labeled dataset automatically!)
+dataset:
+  enabled: true
+  root_dir: "data"
+  save_images: true
+  jpeg_quality: 92

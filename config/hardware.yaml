@@ -1,0 +1,117 @@
+# Hardware configuration for bricksorteralpha
+# Start with 2 output bins and 1 scan camera, then expand by adding bins or cameras below.
+
+# Hardware backend:
+#   "nxt"  - LEGO Mindstorms NXT brick over USB (nxt-python + WinUSB/libusb)
+#   "ev3"  - LEGO Mindstorms EV3 brick over USB/Bluetooth (ev3-dc)
+#   "mock" - Simulated hardware for offline testing without a brick connected
+backend: "nxt"
+
+# Optional device identifiers (leave null to auto-discover over USB)
+connection:
+  nxt_host: null        # Optional Bluetooth MAC for NXT; null = USB auto-detect
+  ev3_protocol: "USB"   # "USB" or "BLUETOOTH" for EV3
+  ev3_host: null        # Optional Bluetooth MAC for EV3
+
+conveyor:
+  port: "A"
+  power: 45             # Motor power (1-100)
+  feed_degrees: 160     # Step distance to advance next brick into scan zone
+  drop_degrees: 220     # Distance to push scanned brick off conveyor into chute
+  settle_seconds: 0.35  # Wait after stopping conveyor before snapping photo
+  invert: false         # Flip true if conveyor runs backward
+
+chute:
+  port: "B"
+  power: 40             # Motor power (1-100); lower = less overshoot/backlash
+  invert: false         # Flip true if chute rotates opposite expected direction
+  home_sensor_port: 1   # Touch sensor port (1-4) for homing, or null for manual zero
+  home_power: -25       # Direction & speed to creep toward home switch
+  home_timeout_s: 6.0   # Safety cutoff if home switch isn't triggered
+  home_backoff_deg: 15  # Degrees to back off switch after touching home
+  home_on_startup: true
+  rehome_every_n_bricks: 25  # Periodic re-home eliminates cumulative gear backlash
+  settle_seconds: 0.25  # Wait after chute finishes moving before dropping brick
+  # Starter 2-bin layout. Add bin_2, bin_3, ... as you expand your bin ring.
+  bins:
+    bin_0:
+      angle_deg: -45
+      label: "Bin 0 (Left / Primary)"
+    bin_1:
+      angle_deg: 45
+      label: "Bin 1 (Right / Overflow)"
+
+sensors:
+  # Optional sensor to detect brick arrival in scan zone (null = webcam-only detection)
+  brick_trigger_port: null
+  # For NXT: "light" or "ultrasonic". For EV3: "color_reflected" or "ir_proximity".
+  brick_trigger_type: "light"
+  brick_trigger_threshold: 35
+
+# Multi-camera configuration:
+# - `scan_cameras`: 1 or more cameras aimed at the scan platform from different angles.
+#   Only `top` is enabled initially; set `enabled: true` on `side` (or add more entries)
+#   whenever you plug in additional USB webcams.
+# - `chute_camera`: Optional camera aimed at the rotating chute & bin ring for live
+#   monitoring, drop verification, and jam detection.
+cameras:
+  scan_cameras:
+    - name: "top"
+      role: "primary"       # "primary" drives brick trigger/stability; "angle" captures extra views
+      enabled: true
+      device_index: 0
+      width: 1280
+      height: 720
+      fps: 30
+      roi: [240, 120, 800, 480]  # [x, y, w, h] covering scan platform (null = full frame)
+      diff_threshold: 28
+      min_brick_area_px: 1200
+      max_brick_area_px: 220000
+      crop_padding_px: 24
+      stable_frames: 3
+      motion_epsilon: 4.0
+      px_per_mm: 10.0
+      # Optional single-camera mirror multi-view: place one or more 45-deg mirrors beside
+      # the scan zone so this webcam sees the side profile in the same frame. Set enabled: true
+      # and adjust `roi` to the mirror region; `flip` automatically un-mirrors the reflection
+      # before feeding it to local ML models or Brickognize.
+      mirror_views:
+        - name: "mirror_side_left"
+          enabled: false
+          roi: [40, 120, 190, 480]  # [x, y, w, h] of mirror inside the full webcam frame
+          flip: "horizontal"        # "horizontal" | "vertical" | "both" | "none"
+          rotate_deg: 0             # 0 | 90 | 180 | 270
+          is_side_profile: true     # Estimates brick thickness_mm from mirror view
+          diff_threshold: 28
+          min_brick_area_px: 500
+          max_brick_area_px: 150000
+          crop_padding_px: 16
+          px_per_mm: 10.0
+
+    - name: "side"
+      role: "angle"         # Side/45-deg view helps distinguish bricks vs plates vs slopes
+      enabled: false
+      device_index: 1
+      width: 1280
+      height: 720
+      fps: 30
+      roi: [240, 160, 800, 420]
+      diff_threshold: 28
+      min_brick_area_px: 800
+      max_brick_area_px: 220000
+      crop_padding_px: 24
+      stable_frames: 3
+      motion_epsilon: 4.0
+      px_per_mm: 10.0
+
+  chute_camera:
+    name: "chute_monitor"
+    enabled: false          # Set true when a webcam is pointed at the rotating chute
+    device_index: 2
+    width: 1280
+    height: 720
+    fps: 30
+    roi: null               # Optional [x, y, w, h] around chute exit for drop motion detection
+    save_drop_snapshots: true
+    verify_drop_motion: true
+    drop_motion_threshold: 12.0  # Mean pixel delta inside chute ROI confirming brick passed through

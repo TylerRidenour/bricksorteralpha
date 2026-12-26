@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bricksorteralpha"
+version = "0.1.0"
+description = "LEGO brick sorter with USB webcam vision, local color/type/size classifiers, Brickognize API exact part matching, and Mindstorms NXT/EV3 control."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26.0",
+    "opencv-python>=4.9.0",
+    "Pillow>=10.0.0",
+    "PyYAML>=6.0.1",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+nxt = [
+    "nxt-python>=3.5.0",
+    "pyusb>=1.2.1",
+]
+ev3 = [
+    "ev3-dc>=1.0.0",
+]
+ml = [
+    "torch>=2.2.0",
+    "open-clip-torch>=2.24.0",
+    "onnxruntime>=1.18.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.4.0",
+]
+
+[project.scripts]
+bricksorter = "bricksorter.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+ignore = ["PYI034"]
