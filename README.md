@@ -57,9 +57,23 @@ Conveyor (Port A) ──► Scan Platform (1+ Webcams or 45° Mirror Multi-View)
      ```
    - *(Optional alternative later: boot **`ev3dev`** Linux from a microSD card for driverless USB-Ethernet networking and onboard PID control without touching stock firmware.)*
 
+## Ubuntu Linux Setup (Laptop / Workstation)
+
+1. Clone and run the bash setup script:
+   ```bash
+   git clone https://github.com/TylerRidenour/bricksorteralpha.git
+   cd bricksorteralpha
+   ./scripts/setup_ubuntu.sh --backend ev3
+   ```
+   > **Options:** Add `--cuda` if your Ubuntu machine has an NVIDIA GPU. Pass `--skip-apt` or `--skip-udev` to skip system packages or USB permission rules.
+
+2. **USB & Webcam check:**
+   - The script installs a udev rule (`/etc/udev/rules.d/99-lego-mindstorms.rules`) for non-root EV3/NXT USB access—unplug and replug your EV3 after setup, then run `bricksorter test-hardware`.
+   - On laptops with a built-in webcam (usually index `0`), run `v4l2-ctl --list-devices` to find your external USB webcam's `device_index` (often `2`) and update [`config/hardware.yaml`](config/hardware.yaml).
+
 ## Quick Start & Calibration Workflow
 
-Activate your virtual environment first (`.venv\Scripts\Activate.ps1`):
+Activate your virtual environment first (`.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/activate` on Ubuntu):
 
 ```powershell
 # 1. Offline end-to-end dry run (no brick or webcam required)
